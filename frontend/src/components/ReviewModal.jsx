@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { UploadDropzone } from "./UploadDropzone";
-import { toBase64, analyzeImage } from "../lib/api";
-import { buildReviewPrompt } from "../lib/personas";
+import { toBase64, reviewDish } from "../lib/api";
 import { Loader2, Star, ThumbsUp, ThumbsDown } from "lucide-react";
 import { toast } from "sonner";
 
-export const ReviewModal = ({ open, onOpenChange, recipeTitle, persona, apiKey, onReviewed }) => {
+export const ReviewModal = ({ open, onOpenChange, recipeTitle, persona, onReviewed }) => {
   const [isLoading, setLoading] = useState(false);
   const [review, setReview] = useState(null);
 
@@ -15,10 +14,10 @@ export const ReviewModal = ({ open, onOpenChange, recipeTitle, persona, apiKey, 
     setReview(null);
     try {
       const b64 = await toBase64(file);
-      const content = await analyzeImage({
-        apiKey,
-        systemPrompt: buildReviewPrompt(persona, recipeTitle),
+      const content = await reviewDish({
         imageBase64: b64,
+        persona,
+        recipeTitle,
       });
       setReview(content);
       onReviewed?.(content);

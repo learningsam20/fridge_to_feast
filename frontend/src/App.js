@@ -1,154 +1,258 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { toPng } from "html-to-image";
 import { Header } from "./components/Header";
 import { PersonaSelector } from "./components/PersonaSelector";
 import { UploadDropzone } from "./components/UploadDropzone";
 import { RoastCard } from "./components/RoastCard";
 import { RecipeCard } from "./components/RecipeCard";
+import { MealPlanCard } from "./components/MealPlanCard";
 import { CookbookDrawer } from "./components/CookbookDrawer";
 import { ReviewModal } from "./components/ReviewModal";
-import { PERSONAS, buildRecipePrompt } from "./lib/personas";
-import { toBase64, analyzeImage } from "./lib/api";
-import { loadHistory, saveHistory, loadApiKey, saveApiKey } from "./lib/storage";
+import { IngredientEditor } from "./components/IngredientEditor";
+import { WasteCounter } from "./components/WasteCounter";
+import { ShareableCard } from "./components/ShareableCard";
+import { PERSONAS } from "./lib/personas";
+import {
+  toBase64, detectIngredients, generateRecipe, generateMealPlan,
+} from "./lib/api";
+import { loadHistory, saveHistory } from "./lib/storage";
 import "./App.css";
 
-const LOADING_LINES = [
-  "Chef is judging your life choices...",
-  "Squinting at your sad tomato...",
-  "Calculating how disappointed to be...",
-  "Rummaging through your fridge shame...",
-];
+const LOADING_LINES = {
+  detect: [
+    "Chef is judging your life choices...",
+    "Squinting at your sad tomato...",
+    "Rummaging through your fridge shame...",
+  ],
+  recipe: [
+    "Chef is designing dinner...",
+    "Rescuing your ingredients...",
+    "Balancing flavors and dignity...",
+  ],
+  mealplan: [
+    "Chef is planning your week...",
+    "Stretching your groceries across days...",
+    "Turning leftovers into a strategy...",
+  ],
+};
 
 function App() {
   const [persona, setPersona] = useState(PERSONAS[0].id);
   const [history, setHistory] = useState(loadHistory);
-  const [currentResult, setCurrentResult] = useState(null);
-  const [isLoading, setLoading] = useState(false);
-  const [isReviewModalOpen, setReviewModalOpen] = useState(false);
-  const [reviewResult, setReviewResult] = useState(null);
-  const [apiKey, setApiKey] = useState(loadApiKey);
-  const [cookbookOpen, setCookbookOpen] = useState(false);
-  const [loadingLine, setLoadingLine] = useState(LOADING_LINES[0]);
+
+  // Detection phase
+  const [detected, setDetected] = useState(null); // { success, roast, ingredients }
+  const [ingredients, setIngredients] = useState([]);
+
+  // Generation phase
+  const [currentRecipe, setCurrentRecipe] = useState(null); // { roast, recipe, persona }
+  const [currentMealPlan, setCurrentMealPlan] = useState(null); // { intro, days, persona }
   const [savedCurrent, setSavedCurrent] = useState(false);
+  const [reviewResult, setReviewResult] = useState(null);
+
+  const [loadingPhase, setLoadingPhase] = useState(null); // 'detect' | 'recipe' | 'mealplan' | null
+  const [loadingLine, setLoadingLine] = useState("");
+  const [cookbookOpen, setCookbookOpen] = useState(false);
+  const [isReviewModalOpen, setReviewModalOpen] = useState(false);
+
+  const shareRef = useRef(null);
+  const [shareEntry, setShareEntry] = useState(null);
 
   useEffect(() => {
-    if (!isLoading) return;
+    if (!loadingPhase) return;
+    const lines = LOADING_LINES[loadingPhase];
+    setLoadingLine(lines[0]);
     const id = setInterval(() => {
-      setLoadingLine(LOADING_LINES[Math.floor(Math.random() * LOADING_LINES.length)]);
+      setLoadingLine(lines[Math.floor(Math.random() * lines.length)]);
     }, 1800);
     return () => clearInterval(id);
-  }, [isLoading]);
+  }, [loadingPhase]);
 
-  const handleApiKey = (k) => {
-    setApiKey(k);
-    saveApiKey(k);
+  const resetAll = () => {
+    setDetected(null);
+    setIngredients([]);
+    setCurrentRecipe(null);
+    setCurrentMealPlan(null);
+    setReviewResult(null);
+    setSavedCurrent(false);
   };
 
   const handleUpload = async (file) => {
-    setLoading(true);
-    setCurrentResult(null);
-    setSavedCurrent(false);
+    resetAll();
+    setLoadingPhase("detect");
     try {
       const b64 = await toBase64(file);
-      const content = await analyzeImage({
-        apiKey,
-        systemPrompt: buildRecipePrompt(persona),
-        imageBase64: b64,
-      });
-      setCurrentResult({ ...content, persona });
+      const content = await detectIngredients({ imageBase64: b64, persona });
+      setDetected({ ...content, persona });
+      if (content.success && Array.isArray(content.ingredients)) {
+        setIngredients(content.ingredients);
+      }
     } catch (e) {
-      toast.error(e.message || "Something went wrong. Check your API key.");
+      toast.error(e.message || "Detection failed");
     } finally {
-      setLoading(false);
+      setLoadingPhase(null);
     }
   };
 
-  const handleSave = () => {
-    if (!currentResult?.recipe) return;
+  const handleGenerateRecipe = async () => {
+    if (ingredients.length === 0) return;
+    setLoadingPhase("recipe");
+    setCurrentRecipe(null);
+    setCurrentMealPlan(null);
+    setSavedCurrent(false);
+    try {
+      const content = await generateRecipe({ ingredients, persona });
+      setCurrentRecipe({ ...content, persona });
+    } catch (e) {
+      toast.error(e.message || "Couldn't cook that up");
+    } finally {
+      setLoadingPhase(null);
+    }
+  };
+
+  const handleGenerateMealPlan = async () => {
+    if (ingredients.length === 0) return;
+    setLoadingPhase("mealplan");
+    setCurrentRecipe(null);
+    setCurrentMealPlan(null);
+    try {
+      const content = await generateMealPlan({ ingredients, persona });
+      setCurrentMealPlan({ ...content, persona });
+    } catch (e) {
+      toast.error(e.message || "Meal plan failed");
+    } finally {
+      setLoadingPhase(null);
+    }
+  };
+
+  const persistHistory = (next) => {
+    setHistory(next);
+    saveHistory(next);
+  };
+
+  const handleSaveRecipe = () => {
+    if (!currentRecipe?.recipe) return;
     const entry = {
       id: `${Date.now()}`,
-      persona: currentResult.persona,
-      roast: currentResult.roast,
-      recipe: currentResult.recipe,
+      persona: currentRecipe.persona,
+      roast: currentRecipe.roast,
+      recipe: currentRecipe.recipe,
       savedAt: new Date().toISOString(),
       review: reviewResult || null,
     };
-    const next = [entry, ...history];
-    setHistory(next);
-    saveHistory(next);
+    persistHistory([entry, ...history]);
     setSavedCurrent(true);
     toast.success("Saved to cookbook");
   };
 
-  const handleDelete = (id) => {
-    const next = history.filter((h) => h.id !== id);
-    setHistory(next);
-    saveHistory(next);
+  const handleSaveMealPlanDay = (day) => {
+    const entry = {
+      id: `${Date.now()}-${day.day || Math.random()}`,
+      persona: currentMealPlan.persona,
+      roast: currentMealPlan.intro || "",
+      recipe: {
+        title: day.title,
+        explainability: `Day ${day.day} of a 3-day plan. Uses: ${(day.uses || []).join(", ")}.`,
+        prep_time: day.prep_time,
+        calories: day.calories,
+        health_tip: null,
+        dollars_saved: day.dollars_saved,
+        steps: day.steps || [],
+      },
+      savedAt: new Date().toISOString(),
+      review: null,
+    };
+    persistHistory([entry, ...history]);
+    toast.success(`Day ${day.day} saved`);
   };
 
+  const handleDelete = (id) =>
+    persistHistory(history.filter((h) => h.id !== id));
+
   const handleSelectHistory = (item) => {
-    setCurrentResult({ success: true, persona: item.persona, roast: item.roast, recipe: item.recipe });
+    resetAll();
+    setCurrentRecipe({
+      success: true, persona: item.persona, roast: item.roast, recipe: item.recipe,
+    });
     setReviewResult(item.review || null);
     setSavedCurrent(true);
     setCookbookOpen(false);
   };
 
-  const handleRetry = () => {
-    setCurrentResult(null);
-    setReviewResult(null);
-    setSavedCurrent(false);
-  };
-
   const handleReviewed = (r) => {
     setReviewResult(r);
-    // If the current result was already saved, attach the review to that saved entry
-    if (savedCurrent && currentResult?.recipe?.title) {
+    if (savedCurrent && currentRecipe?.recipe?.title) {
       const next = history.map((h) =>
-        h.recipe?.title === currentResult.recipe.title && !h.review ? { ...h, review: r } : h
+        h.recipe?.title === currentRecipe.recipe.title && !h.review ? { ...h, review: r } : h
       );
-      setHistory(next);
-      saveHistory(next);
+      persistHistory(next);
     }
   };
 
-  const showRecipe = currentResult && currentResult.success && currentResult.recipe;
-  const showRoast = currentResult && currentResult.success === false;
+  const handleShare = async () => {
+    if (!currentRecipe?.recipe) return;
+    setShareEntry({
+      persona: currentRecipe.persona,
+      roast: currentRecipe.roast,
+      recipe: currentRecipe.recipe,
+    });
+    // Wait for hidden card to mount
+    await new Promise((r) => setTimeout(r, 60));
+    try {
+      const dataUrl = await toPng(shareRef.current, {
+        pixelRatio: 1,
+        cacheBust: true,
+        backgroundColor: "#0A0A0A",
+      });
+      const link = document.createElement("a");
+      link.download = `fridge-to-feast-${(currentRecipe.recipe.title || "recipe")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")}.png`;
+      link.href = dataUrl;
+      link.click();
+      toast.success("Card downloaded");
+    } catch (e) {
+      toast.error("Couldn't export image");
+    } finally {
+      setShareEntry(null);
+    }
+  };
+
+  const showLanding = !detected && !loadingPhase;
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#F5F7FA] font-[DM_Sans] antialiased">
-      <Header
-        apiKey={apiKey}
-        onApiKeyChange={handleApiKey}
-        savedCount={history.length}
-        onOpenCookbook={() => setCookbookOpen(true)}
-      />
+      <Header savedCount={history.length} onOpenCookbook={() => setCookbookOpen(true)} />
 
       <main className="max-w-lg mx-auto px-4 pt-6 pb-24 space-y-6">
-        {!currentResult && !isLoading && (
-          <div>
-            <h2 className="font-[Outfit] font-bold text-white text-3xl sm:text-4xl leading-[1.05] tracking-tight">
-              Turn what you already have into dinner.
-            </h2>
-            <p className="text-zinc-400 text-sm mt-3 leading-relaxed max-w-sm">
-              Snap your fridge. Pick a chef. Get a zero-waste recipe — or a
-              well-deserved roast.
-            </p>
-          </div>
+        {showLanding && (
+          <>
+            <div>
+              <h2 className="font-[Outfit] font-bold text-white text-3xl sm:text-4xl leading-[1.05] tracking-tight">
+                Turn what you already have into dinner.
+              </h2>
+              <p className="text-zinc-400 text-sm mt-3 leading-relaxed max-w-sm">
+                Snap your fridge. Pick a chef. Get a zero-waste recipe — or a
+                well-deserved roast.
+              </p>
+            </div>
+            {history.length > 0 && <WasteCounter items={history} />}
+          </>
         )}
 
-        <PersonaSelector value={persona} onChange={setPersona} />
+        {!detected && <PersonaSelector value={persona} onChange={setPersona} />}
 
-        {!currentResult && !isLoading && (
+        {showLanding && (
           <UploadDropzone
             onFile={handleUpload}
-            disabled={isLoading}
             label="Drop your fridge photo"
             sublabel="We only look at what's edible. Promise."
           />
         )}
 
-        {isLoading && (
+        {loadingPhase && (
           <div
             data-testid="loading-state"
             className="rounded-3xl border border-white/10 bg-[#14141A] p-10 flex flex-col items-center gap-4 text-center"
@@ -164,29 +268,60 @@ function App() {
           </div>
         )}
 
-        {showRoast && (
+        {detected && detected.success === false && !loadingPhase && (
           <RoastCard
-            roast={currentResult.roast || "Nothing edible in there, friend."}
-            persona={currentResult.persona}
-            onRetry={handleRetry}
+            roast={detected.roast || "Nothing edible in there, friend."}
+            persona={detected.persona}
+            onRetry={resetAll}
           />
         )}
 
-        {showRecipe && (
+        {detected && detected.success && !currentRecipe && !currentMealPlan && !loadingPhase && (
+          <IngredientEditor
+            ingredients={ingredients}
+            onChange={setIngredients}
+            persona={detected.persona}
+            roast={detected.roast}
+            onGenerateRecipe={handleGenerateRecipe}
+            onGenerateMealPlan={handleGenerateMealPlan}
+            onReset={resetAll}
+          />
+        )}
+
+        {currentRecipe && !loadingPhase && (
           <>
             <RecipeCard
-              result={currentResult}
-              persona={currentResult.persona}
-              onSave={handleSave}
+              result={currentRecipe}
+              persona={currentRecipe.persona}
+              onSave={handleSaveRecipe}
               onReview={() => setReviewModalOpen(true)}
+              onShare={handleShare}
               saved={savedCurrent}
             />
             <button
               data-testid="new-recipe-btn"
-              onClick={handleRetry}
+              onClick={resetAll}
               className="w-full rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white py-3 text-sm font-medium transition-colors"
             >
-              Try another photo
+              Start over with another photo
+            </button>
+          </>
+        )}
+
+        {currentMealPlan && !loadingPhase && (
+          <>
+            <MealPlanCard
+              result={currentMealPlan}
+              persona={currentMealPlan.persona}
+              onSaveDay={handleSaveMealPlanDay}
+              savedTitles={history.map((h) => h.recipe?.title)}
+            />
+            <button
+              data-testid="new-photo-btn"
+              onClick={resetAll}
+              className="w-full rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white py-3 text-sm font-medium transition-colors"
+            >
+              Start over with another photo
             </button>
           </>
         )}
@@ -203,11 +338,15 @@ function App() {
       <ReviewModal
         open={isReviewModalOpen}
         onOpenChange={setReviewModalOpen}
-        recipeTitle={currentResult?.recipe?.title || ""}
-        persona={currentResult?.persona || persona}
-        apiKey={apiKey}
+        recipeTitle={currentRecipe?.recipe?.title || ""}
+        persona={currentRecipe?.persona || persona}
         onReviewed={handleReviewed}
       />
+
+      {/* Off-screen fixed-size card used only for html-to-image export */}
+      <div style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none" }}>
+        <ShareableCard ref={shareRef} entry={shareEntry} />
+      </div>
 
       <Toaster theme="dark" position="top-center" richColors />
     </div>

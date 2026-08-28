@@ -1,8 +1,6 @@
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-export const DEFAULT_MODEL = "minimax/minimax-m3:free";
-
 export const toBase64 = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -11,30 +9,33 @@ export const toBase64 = (file) =>
     reader.onerror = (error) => reject(error);
   });
 
-export const analyzeImage = async ({ apiKey, systemPrompt, imageBase64, model = DEFAULT_MODEL }) => {
-  const response = await fetch(`${API}/chef/analyze`, {
+const post = async (path, body) => {
+  const resp = await fetch(`${API}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      api_key: apiKey || null,
-      system_prompt: systemPrompt,
-      image_base64: imageBase64,
-      model,
-    }),
+    body: JSON.stringify(body),
   });
-
-  if (!response.ok) {
-    const text = await response.text();
+  if (!resp.ok) {
+    const text = await resp.text();
     let msg = text;
     try {
-      const j = JSON.parse(text);
-      msg = j.detail || text;
+      msg = JSON.parse(text).detail || text;
     } catch {
-      // ignore
+      // noop
     }
-    throw new Error(`API error ${response.status}: ${String(msg).slice(0, 200)}`);
+    throw new Error(`API error ${resp.status}: ${String(msg).slice(0, 220)}`);
   }
-
-  const data = await response.json();
-  return data.content;
+  return resp.json();
 };
+
+export const detectIngredients = ({ imageBase64, persona }) =>
+  post("/chef/detect", { image_base64: imageBase64, persona });
+
+export const generateRecipe = ({ ingredients, persona }) =>
+  post("/chef/generate", { ingredients, persona, mode: "recipe" });
+
+export const generateMealPlan = ({ ingredients, persona }) =>
+  post("/chef/generate", { ingredients, persona, mode: "mealplan" });
+
+export const reviewDish = ({ imageBase64, persona, recipeTitle }) =>
+  post("/chef/review", { image_base64: imageBase64, persona, recipe_title: recipeTitle });

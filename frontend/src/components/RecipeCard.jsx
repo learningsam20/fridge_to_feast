@@ -1,5 +1,8 @@
 import { motion } from "framer-motion";
-import { DollarSign, Flame, Clock, Bookmark, UtensilsCrossed, HeartPulse, CheckCircle2 } from "lucide-react";
+import {
+  DollarSign, Flame, Clock, Bookmark,
+  UtensilsCrossed, HeartPulse, CheckCircle2, Share2,
+} from "lucide-react";
 
 const Metric = ({ icon: Icon, label, value, accent }) => (
   <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
@@ -13,7 +16,7 @@ const Metric = ({ icon: Icon, label, value, accent }) => (
   </div>
 );
 
-export const RecipeCard = ({ result, persona, onSave, onReview, saved }) => {
+export const RecipeCard = ({ result, persona, onSave, onReview, onShare, saved }) => {
   const r = result.recipe || {};
   return (
     <motion.div
@@ -56,24 +59,9 @@ export const RecipeCard = ({ result, persona, onSave, onReview, saved }) => {
       </div>
 
       <div data-testid="metrics-grid" className="grid grid-cols-3 gap-2">
-        <Metric
-          icon={DollarSign}
-          label="Saved"
-          value={`$${r.dollars_saved ?? 0}`}
-          accent="#10B981"
-        />
-        <Metric
-          icon={Flame}
-          label="Calories"
-          value={r.calories ?? "—"}
-          accent="#F59E0B"
-        />
-        <Metric
-          icon={Clock}
-          label="Prep"
-          value={r.prep_time || "—"}
-          accent="#F43F5E"
-        />
+        <Metric icon={DollarSign} label="Saved" value={`$${r.dollars_saved ?? 0}`} accent="#10B981" />
+        <Metric icon={Flame} label="Calories" value={r.calories ?? "—"} accent="#F59E0B" />
+        <Metric icon={Clock} label="Prep" value={r.prep_time || "—"} accent="#F43F5E" />
       </div>
 
       {r.health_tip && (
@@ -107,24 +95,32 @@ export const RecipeCard = ({ result, persona, onSave, onReview, saved }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 pt-2">
+      <div className="grid grid-cols-3 gap-2 pt-2">
         <button
           data-testid="save-recipe-btn"
           onClick={onSave}
           disabled={saved}
-          className={`rounded-xl border font-semibold text-sm py-3 flex items-center justify-center gap-2 transition-colors ${
+          className={`rounded-xl border font-semibold text-xs py-3 flex items-center justify-center gap-1.5 transition-colors ${
             saved
               ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300 cursor-default"
               : "bg-white/5 border-white/15 text-white hover:bg-white/10"
           }`}
         >
-          {saved ? <CheckCircle2 className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-          {saved ? "Saved" : "Save to cookbook"}
+          {saved ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+          {saved ? "Saved" : "Save"}
+        </button>
+        <button
+          data-testid="share-card-btn"
+          onClick={onShare}
+          className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-3 flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          Share
         </button>
         <button
           data-testid="review-dish-btn"
           onClick={onReview}
-          className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm py-3 flex items-center justify-center gap-2 transition-colors"
+          className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-semibold py-3 flex items-center justify-center transition-colors"
         >
           I cooked this
         </button>
