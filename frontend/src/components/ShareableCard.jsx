@@ -1,25 +1,40 @@
 import { forwardRef } from "react";
 
 /**
- * Fixed-size 1080x1080 square card used purely for html-to-image export.
- * Rendered off-screen. Avoid any characters (emoji, non-fallback glyphs)
- * that html-to-image / dom-to-image can't inline reliably.
+ * Fixed-size share card for html-to-image export.
+ * variant='square' → 1080x1080 (Instagram post)
+ * variant='story'  → 1080x1920 (Instagram/TikTok Story)
  */
-export const ShareableCard = forwardRef(({ entry }, ref) => {
+export const ShareableCard = forwardRef(({ entry, variant = "square" }, ref) => {
   if (!entry) return null;
   const r = entry.recipe || {};
-  const steps = Array.isArray(r.steps) ? r.steps.slice(0, 5) : [];
+  const isStory = variant === "story";
+  const width = isStory ? 1080 : 1080;
+  const height = isStory ? 1920 : 1080;
+
+  // Show more steps on Story (more vertical room)
+  const steps = Array.isArray(r.steps)
+    ? r.steps.slice(0, isStory ? 6 : 5)
+    : [];
+
+  const titleSize = isStory ? 84 : 68;
+  const roastSize = isStory ? 30 : 22;
+  const stepSize = isStory ? 26 : 20;
+  const stepGap = isStory ? 16 : 10;
+  const metricValue = isStory ? 54 : 40;
+  const stepBadge = isStory ? 40 : 32;
+
   return (
     <div
       ref={ref}
       style={{
-        width: 1080,
-        height: 1080,
+        width,
+        height,
         backgroundColor: "#0A0A0A",
         color: "#F5F7FA",
         fontFamily:
           "'Outfit', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif",
-        padding: 72,
+        padding: isStory ? "96px 88px" : 72,
         display: "flex",
         flexDirection: "column",
         boxSizing: "border-box",
@@ -29,9 +44,9 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <div
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: 14,
+            width: isStory ? 56 : 48,
+            height: isStory ? 56 : 48,
+            borderRadius: 16,
             border: "1px solid rgba(16,185,129,0.5)",
             backgroundColor: "rgba(16,185,129,0.08)",
             display: "flex",
@@ -39,27 +54,50 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
             justifyContent: "center",
           }}
         >
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width={isStory ? 30 : 26}
+            height={isStory ? 30 : 26}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#10B981"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z" />
             <line x1="6" y1="17" x2="18" y2="17" />
           </svg>
         </div>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.5, color: "#F5F7FA" }}>
+          <div
+            style={{
+              fontSize: isStory ? 26 : 22,
+              fontWeight: 700,
+              letterSpacing: -0.5,
+              color: "#F5F7FA",
+            }}
+          >
             Fridge to Feast
           </div>
-          <div style={{ fontSize: 12, letterSpacing: 4, color: "#71717a", textTransform: "uppercase" }}>
+          <div
+            style={{
+              fontSize: isStory ? 14 : 12,
+              letterSpacing: 4,
+              color: "#71717a",
+              textTransform: "uppercase",
+            }}
+          >
             Zero-waste AI chef
           </div>
         </div>
       </div>
 
       {/* Title + roast */}
-      <div style={{ marginTop: 48, flex: "0 0 auto" }}>
+      <div style={{ marginTop: isStory ? 80 : 48 }}>
         <div
           style={{
             display: "inline-block",
-            fontSize: 14,
+            fontSize: isStory ? 18 : 14,
             letterSpacing: 4,
             textTransform: "uppercase",
             color: "#10B981",
@@ -71,12 +109,12 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
         </div>
         <div
           style={{
-            fontSize: 68,
+            fontSize: titleSize,
             fontWeight: 800,
             lineHeight: 1.02,
             letterSpacing: -2,
             color: "#F5F7FA",
-            maxWidth: 940,
+            maxWidth: isStory ? 900 : 940,
           }}
         >
           {r.title}
@@ -84,12 +122,12 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
         {entry.roast && (
           <div
             style={{
-              marginTop: 24,
-              fontSize: 22,
+              marginTop: 28,
+              fontSize: roastSize,
               lineHeight: 1.4,
               color: "#d4d4d8",
               fontStyle: "italic",
-              maxWidth: 900,
+              maxWidth: isStory ? 900 : 900,
               borderLeft: "3px solid rgba(16,185,129,0.6)",
               paddingLeft: 20,
             }}
@@ -100,23 +138,47 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
       </div>
 
       {/* Metrics */}
-      <div style={{ display: "flex", gap: 20, marginTop: 32 }}>
-        <Metric label="Saved" value={`$${r.dollars_saved ?? 0}`} color="#10B981" />
-        <Metric label="Calories" value={String(r.calories ?? "-")} color="#F59E0B" />
-        <Metric label="Prep" value={r.prep_time || "-"} color="#F43F5E" />
+      <div
+        style={{
+          display: "flex",
+          gap: isStory ? 24 : 20,
+          marginTop: isStory ? 56 : 32,
+        }}
+      >
+        <Metric
+          label="Saved"
+          value={`$${r.dollars_saved ?? 0}`}
+          color="#10B981"
+          size={metricValue}
+          isStory={isStory}
+        />
+        <Metric
+          label="Calories"
+          value={String(r.calories ?? "-")}
+          color="#F59E0B"
+          size={metricValue}
+          isStory={isStory}
+        />
+        <Metric
+          label="Prep"
+          value={r.prep_time || "-"}
+          color="#F43F5E"
+          size={metricValue}
+          isStory={isStory}
+        />
       </div>
 
       {/* Steps preview */}
       {steps.length > 0 && (
-        <div style={{ marginTop: 28, flex: "1 1 auto" }}>
+        <div style={{ marginTop: isStory ? 56 : 28, flex: "1 1 auto" }}>
           <div
             style={{
-              fontSize: 12,
+              fontSize: isStory ? 16 : 12,
               letterSpacing: 3,
               textTransform: "uppercase",
               color: "#71717a",
               fontWeight: 600,
-              marginBottom: 14,
+              marginBottom: isStory ? 20 : 14,
             }}
           >
             How to cook it
@@ -127,23 +189,23 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
                 key={i}
                 style={{
                   display: "flex",
-                  gap: 14,
+                  gap: isStory ? 18 : 14,
                   alignItems: "flex-start",
-                  marginBottom: 10,
+                  marginBottom: stepGap,
                   color: "#e4e4e7",
-                  fontSize: 20,
+                  fontSize: stepSize,
                   lineHeight: 1.35,
                 }}
               >
                 <span
                   style={{
-                    minWidth: 32,
-                    height: 32,
+                    minWidth: stepBadge,
+                    height: stepBadge,
                     borderRadius: 999,
                     backgroundColor: "rgba(16,185,129,0.1)",
                     border: "1px solid rgba(16,185,129,0.5)",
                     color: "#10B981",
-                    fontSize: 15,
+                    fontSize: isStory ? 18 : 15,
                     fontWeight: 700,
                     display: "flex",
                     alignItems: "center",
@@ -153,7 +215,7 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
                 >
                   {i + 1}
                 </span>
-                <span style={{ maxWidth: 880 }}>{s}</span>
+                <span style={{ maxWidth: isStory ? 860 : 880 }}>{s}</span>
               </li>
             ))}
           </ol>
@@ -164,7 +226,7 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
       <div
         style={{
           marginTop: "auto",
-          fontSize: 14,
+          fontSize: isStory ? 18 : 14,
           color: "#71717a",
           display: "flex",
           justifyContent: "space-between",
@@ -179,19 +241,19 @@ export const ShareableCard = forwardRef(({ entry }, ref) => {
   );
 });
 
-const Metric = ({ label, value, color }) => (
+const Metric = ({ label, value, color, size, isStory }) => (
   <div
     style={{
       flex: 1,
       borderRadius: 20,
       border: `1px solid ${color}55`,
       backgroundColor: "#111114",
-      padding: 22,
+      padding: isStory ? 30 : 22,
     }}
   >
     <div
       style={{
-        fontSize: 12,
+        fontSize: isStory ? 15 : 12,
         letterSpacing: 3,
         textTransform: "uppercase",
         color: "#71717a",
@@ -201,7 +263,15 @@ const Metric = ({ label, value, color }) => (
     >
       {label}
     </div>
-    <div style={{ fontSize: 40, fontWeight: 800, color, letterSpacing: -1, lineHeight: 1 }}>
+    <div
+      style={{
+        fontSize: size,
+        fontWeight: 800,
+        color,
+        letterSpacing: -1,
+        lineHeight: 1,
+      }}
+    >
       {value}
     </div>
   </div>

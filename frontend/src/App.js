@@ -13,11 +13,14 @@ import { ReviewModal } from "./components/ReviewModal";
 import { IngredientEditor } from "./components/IngredientEditor";
 import { WasteCounter } from "./components/WasteCounter";
 import { ShareableCard } from "./components/ShareableCard";
+import { PantryManager } from "./components/PantryManager";
 import { PERSONAS } from "./lib/personas";
 import {
   toBase64, detectIngredients, generateRecipe, generateMealPlan,
 } from "./lib/api";
-import { loadHistory, saveHistory } from "./lib/storage";
+import {
+  loadHistory, saveHistory, loadPantry, savePantry, mergeWithPantry,
+} from "./lib/storage";
 import "./App.css";
 
 const LOADING_LINES = {
@@ -41,6 +44,7 @@ const LOADING_LINES = {
 function App() {
   const [persona, setPersona] = useState(PERSONAS[0].id);
   const [history, setHistory] = useState(loadHistory);
+  const [pantry, setPantry] = useState(loadPantry);
 
   // Detection phase
   const [detected, setDetected] = useState(null); // { success, roast, ingredients }
@@ -59,6 +63,12 @@ function App() {
 
   const shareRef = useRef(null);
   const [shareEntry, setShareEntry] = useState(null);
+  const [shareVariant, setShareVariant] = useState("square");
+
+  const handlePantryChange = (next) => {
+    setPantry(next);
+    savePantry(next);
+  };
 
   useEffect(() => {
     if (!loadingPhase) return;
@@ -87,7 +97,7 @@ function App() {
       const content = await detectIngredients({ imageBase64: b64, persona });
       setDetected({ ...content, persona });
       if (content.success && Array.isArray(content.ingredients)) {
-        setIngredients(content.ingredients);
+        setIngredients(mergeWithPantry(content.ingredients, pantry));
       }
     } catch (e) {
       toast.error(e.message || "Detection failed");
@@ -191,8 +201,9 @@ function App() {
     }
   };
 
-  const handleShare = async () => {
+  const handleShare = async (variant = "square") => {
     if (!currentRecipe?.recipe) return;
+    setShareVariant(variant);
     setShareEntry({
       persona: currentRecipe.persona,
       roast: currentRecipe.roast,
@@ -211,21 +222,22 @@ function App() {
     try {
       const node = shareRef.current;
       if (!node) throw new Error("Card not ready");
+      const isStory = variant === "story";
       const dataUrl = await toPng(node, {
         pixelRatio: 1,
         cacheBust: true,
         width: 1080,
-        height: 1080,
+        height: isStory ? 1920 : 1080,
         backgroundColor: "#0A0A0A",
         style: { transform: "none" },
       });
       const link = document.createElement("a");
-      link.download = `fridge-to-feast-${(currentRecipe.recipe.title || "recipe")
+      link.download = `fridge-to-feast-${variant}-${(currentRecipe.recipe.title || "recipe")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")}.png`;
       link.href = dataUrl;
       link.click();
-      toast.success("Card downloaded");
+      toast.success(isStory ? "Story card downloaded" : "Square card downloaded");
     } catch (e) {
       toast.error("Couldn't export image");
     } finally {
@@ -252,6 +264,7 @@ function App() {
               </p>
             </div>
             {history.length > 0 && <WasteCounter items={history} />}
+            <PantryManager pantry={pantry} onChange={handlePantryChange} />
           </>
         )}
 
@@ -364,11 +377,11 @@ function App() {
           left: -99999,
           top: 0,
           width: 1080,
-          height: 1080,
+          height: shareVariant === "story" ? 1920 : 1080,
           pointerEvents: "none",
         }}
       >
-        <ShareableCard ref={shareRef} entry={shareEntry} />
+        <ShareableCard ref={shareRef} entry={shareEntry} variant={shareVariant} />
       </div>
 
       <Toaster theme="dark" position="top-center" richColors />

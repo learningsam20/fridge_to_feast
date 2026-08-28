@@ -2,7 +2,14 @@ import { motion } from "framer-motion";
 import {
   DollarSign, Flame, Clock, Bookmark,
   UtensilsCrossed, HeartPulse, CheckCircle2, Share2,
+  Square, Smartphone,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "./ui/dropdown-menu";
 
 const Metric = ({ icon: Icon, label, value, accent }) => (
   <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
@@ -109,14 +116,44 @@ export const RecipeCard = ({ result, persona, onSave, onReview, onShare, saved }
           {saved ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
           {saved ? "Saved" : "Save"}
         </button>
-        <button
-          data-testid="share-card-btn"
-          onClick={onShare}
-          className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-3 flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          Share
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              data-testid="share-card-btn"
+              className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-3 flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="center"
+            className="bg-[#14141A] border-white/10 text-white min-w-[180px]"
+          >
+            <DropdownMenuItem
+              data-testid="share-square-btn"
+              onClick={() => onShare("square")}
+              className="cursor-pointer focus:bg-white/10 focus:text-white"
+            >
+              <Square className="w-4 h-4 mr-2 text-emerald-400" />
+              <div className="flex flex-col">
+                <span className="text-sm">Square post</span>
+                <span className="text-[10px] text-zinc-500">1080 × 1080</span>
+              </div>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="share-story-btn"
+              onClick={() => onShare("story")}
+              className="cursor-pointer focus:bg-white/10 focus:text-white"
+            >
+              <Smartphone className="w-4 h-4 mr-2 text-rose-400" />
+              <div className="flex flex-col">
+                <span className="text-sm">Story</span>
+                <span className="text-[10px] text-zinc-500">1080 × 1920</span>
+              </div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <button
           data-testid="review-dish-btn"
           onClick={onReview}
