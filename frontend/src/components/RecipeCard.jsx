@@ -23,7 +23,7 @@ const Metric = ({ icon: Icon, label, value, accent }) => (
   </div>
 );
 
-export const RecipeCard = ({ result, persona, onSave, onReview, onShare, saved }) => {
+export const RecipeCard = ({ result, persona, onSave, onReview, onShare, saved, hasReview }) => {
   const r = result.recipe || {};
   return (
     <motion.div
@@ -159,7 +159,7 @@ export const RecipeCard = ({ result, persona, onSave, onReview, onShare, saved }
           onClick={onReview}
           className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-semibold py-3 flex items-center justify-center transition-colors"
         >
-          I cooked this
+          {hasReview ? "Re-judge" : "I cooked this"}
         </button>
       </div>
     </motion.div>

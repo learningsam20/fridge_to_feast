@@ -10,6 +10,7 @@ import { RecipeCard } from "./components/RecipeCard";
 import { MealPlanCard } from "./components/MealPlanCard";
 import { CookbookDrawer } from "./components/CookbookDrawer";
 import { ReviewModal } from "./components/ReviewModal";
+import { ReviewSummary } from "./components/ReviewSummary";
 import { IngredientEditor } from "./components/IngredientEditor";
 import { WasteCounter } from "./components/WasteCounter";
 import { ShareableCard } from "./components/ShareableCard";
@@ -54,6 +55,7 @@ function App() {
   const [currentRecipe, setCurrentRecipe] = useState(null); // { roast, recipe, persona }
   const [currentMealPlan, setCurrentMealPlan] = useState(null); // { intro, days, persona }
   const [savedCurrent, setSavedCurrent] = useState(false);
+  const [currentEntryId, setCurrentEntryId] = useState(null);
   const [reviewResult, setReviewResult] = useState(null);
 
   const [loadingPhase, setLoadingPhase] = useState(null); // 'detect' | 'recipe' | 'mealplan' | null
@@ -87,6 +89,7 @@ function App() {
     setCurrentMealPlan(null);
     setReviewResult(null);
     setSavedCurrent(false);
+    setCurrentEntryId(null);
   };
 
   const handleUpload = async (file) => {
@@ -144,8 +147,9 @@ function App() {
 
   const handleSaveRecipe = () => {
     if (!currentRecipe?.recipe) return;
+    const id = `${Date.now()}`;
     const entry = {
-      id: `${Date.now()}`,
+      id,
       persona: currentRecipe.persona,
       roast: currentRecipe.roast,
       recipe: currentRecipe.recipe,
@@ -154,6 +158,7 @@ function App() {
     };
     persistHistory([entry, ...history]);
     setSavedCurrent(true);
+    setCurrentEntryId(id);
     toast.success("Saved to cookbook");
   };
 
@@ -188,15 +193,14 @@ function App() {
     });
     setReviewResult(item.review || null);
     setSavedCurrent(true);
+    setCurrentEntryId(item.id);
     setCookbookOpen(false);
   };
 
   const handleReviewed = (r) => {
     setReviewResult(r);
-    if (savedCurrent && currentRecipe?.recipe?.title) {
-      const next = history.map((h) =>
-        h.recipe?.title === currentRecipe.recipe.title && !h.review ? { ...h, review: r } : h
-      );
+    if (currentEntryId) {
+      const next = history.map((h) => (h.id === currentEntryId ? { ...h, review: r } : h));
       persistHistory(next);
     }
   };
@@ -323,7 +327,14 @@ function App() {
               onReview={() => setReviewModalOpen(true)}
               onShare={handleShare}
               saved={savedCurrent}
+              hasReview={!!reviewResult}
             />
+            {reviewResult && (
+              <ReviewSummary
+                review={reviewResult}
+                persona={currentRecipe.persona}
+              />
+            )}
             <button
               data-testid="new-recipe-btn"
               onClick={resetAll}

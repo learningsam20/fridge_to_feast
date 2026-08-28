@@ -1,5 +1,26 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
-import { Trash2, BookOpen, Star } from "lucide-react";
+import { Trash2, BookOpen, Star, Calendar } from "lucide-react";
+
+const formatDate = (iso) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date();
+  const diffMs = now - d;
+  const diffH = Math.floor(diffMs / (1000 * 60 * 60));
+  if (diffH < 1) {
+    const m = Math.max(1, Math.floor(diffMs / (1000 * 60)));
+    return `${m}m ago`;
+  }
+  if (diffH < 24) return `${diffH}h ago`;
+  const diffD = Math.floor(diffH / 24);
+  if (diffD < 7) return `${diffD}d ago`;
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+};
 
 export const CookbookDrawer = ({ open, onOpenChange, items, onDelete, onSelect }) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
@@ -59,6 +80,16 @@ export const CookbookDrawer = ({ open, onOpenChange, items, onDelete, onSelect }
                       </>
                     )}
                   </div>
+                  {item.savedAt && (
+                    <div
+                      data-testid={`cookbook-date-${item.id}`}
+                      className="flex items-center gap-1 mt-1.5 text-[10px] text-zinc-600"
+                      title={new Date(item.savedAt).toLocaleString()}
+                    >
+                      <Calendar className="w-3 h-3" />
+                      <span>Saved {formatDate(item.savedAt)}</span>
+                    </div>
+                  )}
                 </button>
                 <button
                   data-testid={`cookbook-delete-${item.id}`}
