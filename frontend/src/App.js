@@ -198,13 +198,26 @@ function App() {
       roast: currentRecipe.roast,
       recipe: currentRecipe.recipe,
     });
-    // Wait for hidden card to mount
-    await new Promise((r) => setTimeout(r, 60));
+    // Wait for the hidden card to mount + fonts to be ready
+    await new Promise((r) => requestAnimationFrame(() => r()));
+    await new Promise((r) => setTimeout(r, 250));
     try {
-      const dataUrl = await toPng(shareRef.current, {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      const node = shareRef.current;
+      if (!node) throw new Error("Card not ready");
+      const dataUrl = await toPng(node, {
         pixelRatio: 1,
         cacheBust: true,
+        width: 1080,
+        height: 1080,
         backgroundColor: "#0A0A0A",
+        style: { transform: "none" },
       });
       const link = document.createElement("a");
       link.download = `fridge-to-feast-${(currentRecipe.recipe.title || "recipe")
@@ -344,7 +357,17 @@ function App() {
       />
 
       {/* Off-screen fixed-size card used only for html-to-image export */}
-      <div style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none" }}>
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: -99999,
+          top: 0,
+          width: 1080,
+          height: 1080,
+          pointerEvents: "none",
+        }}
+      >
         <ShareableCard ref={shareRef} entry={shareEntry} />
       </div>
 
