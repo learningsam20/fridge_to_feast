@@ -1,0 +1,9 @@
+body {
+  background: #0a0a0a;
+  color: #f5f7fa;
+}
+
+::selection {
+  background: rgba(16, 185, 129, 0.35);
+  color: #fff;
+}

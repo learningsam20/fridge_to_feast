@@ -1,0 +1,23 @@
+{
+  "summary": "First-finish smoke test. Backend GET /api/, POST /api/chef/analyze validation (data-url, 422 missing fields, upstream 401 with fake key) all pass. Frontend mobile 390x844: header, 3 personas, API key popover+localStorage persistence, cookbook empty state, no-API-key upload toast, no horizontal overflow — all pass.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "GET /api/ -> 200 {message: 'Fridge to Feast API is live'}",
+    "POST /api/chef/analyze with non-data-url image -> 400 detail 'image_base64 must be a data URL'",
+    "POST /api/chef/analyze empty body -> 422 with missing api_key/system_prompt/image_base64",
+    "POST /api/chef/analyze with fake key + valid data:image/png;base64 -> 401 upstream surfaced (endpoint attempts proxy, does not crash)",
+    "Frontend loads on mobile viewport 390x844, header 'Fridge to Feast' visible",
+    "Persona buttons: persona-gordon-ramsay, persona-supportive-grandma, persona-tech-bro-nutritionist all present and clickable",
+    "API key popover: api-key-trigger opens, api-key-input+api-key-save persists key, trigger shows masked '••••2345'",
+    "localStorage: openrouter_api_key stored as 'sk-testfakekey12345' and restored after reload",
+    "Cookbook drawer: cookbook-trigger opens sheet, shows 'No recipes saved yet.' empty state",
+    "Upload without API key: selecting a file with no key shows error toast 'Add your OpenRouter API key in the header first'",
+    "Mobile 390x844: no horizontal overflow (scrollWidth <= innerWidth)"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Did not attempt real LLM completion (no live key, per instructions). Cookbook seeded-entry rendering was verified conceptually — drawer maps items to cards using item.recipe?.title; my initial seed used .name which rendered 'Untitled' but the item was still listed. No app defects."
+}

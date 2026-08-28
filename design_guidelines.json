@@ -1,0 +1,118 @@
+{
+  "theme": "dark",
+  "typography": {
+    "primary_font": "Outfit",
+    "secondary_font": "DM Sans",
+    "heading_strategy": "Outfit with tight tracking (`tracking-tight`) and bold weights for headings. Use fluid typography up to text-5xl for main hero/roasts.",
+    "body_strategy": "DM Sans for body text with high readability. Tracking normal, leading relaxed.",
+    "anti_patterns": "Avoid generic sans-serifs (Inter, Roboto, Open Sans). Avoid over-centering text. Left-align most content."
+  },
+  "colors": {
+    "background": "#0A0A0A",
+    "surface": "#14141A",
+    "surface_elevated": "#1B1B22",
+    "primary_text": "#F5F7FA",
+    "secondary_text": "#A7ADB8",
+    "border": "#262A33",
+    "neon_accents": {
+      "success": "#10B981",
+      "error_roast": "#F43F5E",
+      "warning": "#F59E0B"
+    },
+    "rules": "Deep near-black backgrounds. Avoid purple gradients. Neon accents must be used sparingly as 1px borders, glows, or text highlights against the dark surfaces."
+  },
+  "visual_enhancers": {
+    "borders": "1px solid border-border with subtle neon glows on active/hover states.",
+    "shadows": "Minimal heavy shadows. Use subtle drop-shadows with neon colors for emphasis (e.g., `drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]`).",
+    "glassmorphism": "For sticky headers or floating navs, use `bg-black/60 backdrop-blur-xl border-b border-white/10`. NEVER use fully transparent backgrounds for overlays.",
+    "micro_interactions": "Hover states must increase contrast or activate neon glows. Use `-translate-y-1` and `scale-105` subtly on cards."
+  },
+  "layouts": {
+    "structure": "Mobile-first utility app. Container must be `max-w-md mx-auto w-full min-h-screen relative` or `max-w-lg`. The app feels like a premium mobile app even on desktop.",
+    "spacing": "Generous padding inside cards (`p-6`). Use `gap-4` and `gap-6` for flex/grid layouts.",
+    "header": "Sticky top bar with glassmorphism containing Title, API Key Input (collapsible or icon trigger), and Saved Recipes counter. `z-50`.",
+    "drawer": "Side drawer or sliding sheet (Framer Motion) for 'My Cookbook'.",
+    "dropzone": "Large, dashed-border area with icon for upload/camera capture. Prominent but stylish."
+  },
+  "components": {
+    "cards": {
+      "roast_card": "Neon rose-red border/glow. Aggressive, edgy typography for the roast.",
+      "recipe_card": "Neon emerald-green border/glow. Includes a metrics grid (3 columns: $Saved, Calories, Prep Time). Use small uppercase labels with tracking.",
+      "general": "Use flat dark backgrounds (`bg-[#14141A]`) with 1px borders, avoiding generic white/gray cards."
+    },
+    "buttons": {
+      "primary": "Pill-shaped or sharp rectangular with neon accent background or high-contrast neon border with hover fill.",
+      "secondary": "Ghost or subtle outline. High contrast text on hover."
+    },
+    "forms": {
+      "inputs": "Dark background (`bg-[#0A0A0A]`), 1px solid border (`border-border`), white text. Focus state should glow with the active neon accent color."
+    },
+    "loaders": {
+      "style": "Pulsing text 'Chef is judging your life choices...' with a subtle neon spinner or typing effect."
+    }
+  },
+  "motion": {
+    "library": "framer-motion",
+    "page_transitions": "Slide up or fade in.",
+    "list_items": "Staggered entrance for recipe steps or ingredients.",
+    "modals": "Scale up from 0.95 with opacity fade."
+  },
+  "media": {
+    "icons": "lucide-react",
+    "image_urls": {
+      "fridge_empty_state": {
+        "url": "https://images.unsplash.com/photo-1643494847705-74808059bf07?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwyfHxpbnNpZGUlMjBvcGVuJTIwcmVmcmlnZXJhdG9yJTIwZnJlc2glMjBmb29kfGVufDB8fHx8MTc4Nzg3OTgyOXww&ixlib=rb-4.1.0&q=85",
+        "description": "Inside an open refrigerator filled with fresh food. Use as hero or dropzone background."
+      },
+      "cooked_meal_success": {
+        "url": "https://images.unsplash.com/photo-1735183263607-3655df81fe3d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDZ8MHwxfHNlYXJjaHwxfHxkZWxpY2lvdXMlMjBob21lJTIwY29va2VkJTIwbWVhbCUyMHBsYXRlfGVufDB8fHx8MTc4Nzg3OTgyOXww&ixlib=rb-4.1.0&q=85",
+        "description": "A delicious home-cooked meal plate. Use as dummy data for saved recipes or successful output."
+      },
+      "persona_ramsay": {
+        "url": "https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwxfHxhbmdyeSUyMGNoZWYlMjBraXRjaGVufGVufDB8fHx8MTc4Nzg3OTgyOXww&ixlib=rb-4.1.0&q=85",
+        "description": "Angry chef in kitchen. Use for Gordon Ramsay persona representation if needed."
+      },
+      "persona_grandma": {
+        "url": "https://images.unsplash.com/photo-1625631980777-823fc2938950?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTV8MHwxfHNlYXJjaHwyfHxncmFuZG1hJTIwY29va2luZyUyMGtpdGNoZW58ZW58MHx8fHwxNzg3ODc5ODI5fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Grandma cooking. Use for Supportive Grandma persona."
+      }
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure text contrast meets WCAG AA standards. Use text shadows over images.",
+    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid=\"upload-dropzone\"`, `data-testid=\"persona-select\"`)."
+  },
+  "instructions_to_main_agent": [
+    "Install required dependencies: framer-motion, lucide-react, react-dropzone, sonner.",
+    "Setup Google Fonts for Outfit and DM Sans in index.html.",
+    "Ensure dark mode by applying `bg-[#0A0A0A] text-[#F5F7FA]` to the body.",
+    "Implement a mobile-first layout restricting the main app wrapper to `max-w-md` or `max-w-lg` with `mx-auto`.",
+    "Build a sticky glassmorphic header containing the API key input, app title, and a trigger for the Cookbook drawer.",
+    "Build the persona selector as a custom dropdown or a stylized horizontal radio group.",
+    "Use react-dropzone for the image upload area, styling it with a dashed border that glows on drag active.",
+    "Implement the Roast Card and Recipe Card with dynamic neon borders depending on the state.",
+    "The Recipe Card must contain a metrics grid (Dollars Saved, Calories, Prep Time).",
+    "Use framer-motion for smooth entrance of cards and the review modal.",
+    "Use Sonner for toast notifications (e.g., 'Recipe saved!', 'API Key updated').",
+    "Use LocalStorage to save generated recipes and display them in the Cookbook drawer.",
+    "Do NOT use HTML native date pickers or select dropdowns; build custom or use UI libraries styled manually.",
+    "Do NOT use generic centering for text; left-align content within cards for readability.",
+    "Ensure the post-cook review modal uses a slider or star system to rate 1-10.",
+    "Always append `data-testid` to buttons, inputs, and interactive elements."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid the 'AI slop' aesthetic.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy and glass-morphism effects.",
+    "You MUST NOT apply universal transition (`transition: all`). Add transitions for specific properties.",
+    "You MUST NOT center align the app container (`text-align: center` in body).",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations.",
+    "NEVER use AI assistant Emoji characters (🤖🧠💭💡) for icons. Use lucide-react.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, custom cursors, selection states, and loading animations separate good from extraordinary.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use `sonner` for toasts."
+  ]
+}
