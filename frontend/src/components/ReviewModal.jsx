@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { UploadDropzone } from "./UploadDropzone";
 import { toBase64, reviewDish } from "../lib/api";
 import { Loader2, Star, ThumbsUp, ThumbsDown } from "lucide-react";
@@ -46,9 +46,9 @@ export const ReviewModal = ({ open, onOpenChange, recipeTitle, persona, onReview
           <DialogTitle className="font-[Outfit] text-white text-xl tracking-tight">
             Review my dish
           </DialogTitle>
-          <p className="text-xs text-zinc-500">
+          <DialogDescription className="text-xs text-zinc-500">
             {recipeTitle} • judged by {persona}
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         <div className="p-5 pt-3">

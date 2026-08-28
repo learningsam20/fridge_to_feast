@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, ChevronDown, Package } from "lucide-react";
+import { X, Plus, ChevronDown, Package, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { PANTRY_PRESETS } from "../lib/pantryPresets";
 
 export const PantryManager = ({ pantry, onChange }) => {
   const [expanded, setExpanded] = useState(false);
@@ -18,6 +20,17 @@ export const PantryManager = ({ pantry, onChange }) => {
   };
 
   const remove = (idx) => onChange(pantry.filter((_, i) => i !== idx));
+
+  const applyPreset = (preset) => {
+    const existing = new Set(pantry.map((p) => p.toLowerCase()));
+    const additions = preset.items.filter((i) => !existing.has(i.toLowerCase()));
+    if (additions.length === 0) {
+      toast.info(`Already have every ${preset.label} staple`);
+      return;
+    }
+    onChange([...pantry, ...additions]);
+    toast.success(`Added ${additions.length} ${preset.label} staple${additions.length > 1 ? "s" : ""}`);
+  };
 
   return (
     <div
@@ -61,6 +74,34 @@ export const PantryManager = ({ pantry, onChange }) => {
               <p className="text-[11px] text-zinc-500 leading-snug">
                 Staples we'll always include. Kept locally, edit anytime.
               </p>
+
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Sparkles className="w-3 h-3 text-emerald-400" />
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-semibold">
+                    Quick presets
+                  </p>
+                </div>
+                <div data-testid="pantry-presets" className="flex flex-wrap gap-1.5">
+                  {PANTRY_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      data-testid={`pantry-preset-${p.id}`}
+                      onClick={() => applyPreset(p)}
+                      className="rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors flex items-center gap-1"
+                      style={{
+                        color: p.accent,
+                        borderColor: `${p.accent}55`,
+                        background: `${p.accent}10`,
+                      }}
+                    >
+                      <Plus className="w-3 h-3" />
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div data-testid="pantry-chips" className="flex flex-wrap gap-1.5 min-h-[28px]">
                 {pantry.map((item, i) => (
                   <button
